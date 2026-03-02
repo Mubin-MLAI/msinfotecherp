@@ -1,0 +1,1016 @@
+{% extends "store/base.html" %} 
+{% load static %}
+{% block title %}Service Bill #{{ servicebill.id }}{% endblock %}
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Service Bill</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f8f9fa;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* Main wrapper */
+    #invoice-wrapper {
+      width: 210mm;
+      max-width: 100%;
+      margin: 2rem auto;
+      background: white;
+      padding: 15mm;
+      box-sizing: border-box;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Print settings */
+    @media print {
+      body {
+        background: white;
+      }
+      
+      #invoice-wrapper {
+        width: 210mm;
+        margin: 0;
+        padding: 15mm;
+        box-shadow: none;
+      }
+      
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    /* Header styles */
+    .invoice-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid #dee2e6;
+    }
+
+    .company-logo {
+      max-width: 200px;
+      height: auto;
+      display: block;
+    }
+
+    .invoice-meta {
+      text-align: right;
+    }
+
+    .invoice-meta h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      color: #212529;
+      font-weight: 700;
+    }
+
+    .invoice-meta p {
+      margin: 0.25rem 0;
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    /* Invoice title bar */
+    .invoice-title-bar {
+      background: #f8f9fa;
+      border: 2px solid #dee2e6;
+      padding: 1rem 1.5rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    .invoice-title-bar h2 {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #212529;
+    }
+
+    .invoice-title-bar .invoice-date {
+      margin: 0.5rem 0 0 0;
+      font-size: 0.9rem;
+      color: #6c757d;
+    }
+
+    /* Party details */
+    .party-details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .party-box {
+      background: white;
+      padding: 1.25rem;
+      border-radius: 8px;
+      border: 2px solid #e9ecef;
+    }
+
+    .party-box h3 {
+      margin: 0 0 0.75rem 0;
+      color: #495057;
+      font-size: 1rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .party-box h4 {
+      margin: 0 0 0.5rem 0;
+      color: #212529;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .party-box p {
+      margin: 0.3rem 0;
+      color: #495057;
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+
+    /* Summary table */
+    .summary-table {
+      width: 100%;
+      margin-top: 0.75rem;
+    }
+
+    .summary-table td,
+    .summary-table th {
+      padding: 0.5rem 0.6rem;
+      font-size: 0.85rem;
+    }
+
+    .summary-table th {
+      text-align: left;
+      color: #495057;
+      font-weight: 600;
+    }
+
+    .summary-table td {
+      text-align: right;
+      color: #212529;
+    }
+
+    .summary-table .total-row {
+      border-top: 2px solid #dee2e6;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .summary-table .status-row {
+      background: #e7f5ec;
+      font-weight: 700;
+    }
+
+    .summary-table .balance-row {
+      background: #fff9e6;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .summary-table .balance-row.paid {
+      background: #e7f5ec;
+    }
+
+    /* Items section */
+    .items-section {
+      margin: 1.5rem 0;
+    }
+
+    .items-section h3 {
+      margin: 0 0 0.75rem 0;
+      color: #212529;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    /* Desktop/Tablet table view */
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .items-table thead {
+      background: #f8f9fa;
+    }
+
+    .items-table th {
+      padding: 0.7rem 0.6rem;
+      text-align: left;
+      font-weight: 600;
+      color: #495057;
+      border-bottom: 2px solid #dee2e6;
+    }
+
+    .items-table th:nth-child(1) { width: 5%; text-align: center; }
+    .items-table th:nth-child(4),
+    .items-table th:nth-child(5),
+    .items-table th:nth-child(6),
+    .items-table th:nth-child(7),
+    .items-table th:nth-child(8) { text-align: right; }
+
+    .items-table tbody tr {
+      border-bottom: 1px solid #dee2e6;
+    }
+
+    .items-table tbody tr:hover {
+      background: #f8f9fa;
+    }
+
+    .items-table td {
+      padding: 0.7rem 0.6rem;
+      color: #495057;
+    }
+
+    .items-table td:nth-child(1) { 
+      text-align: center;
+      font-weight: 600;
+      color: #6c757d;
+    }
+
+    .items-table td:nth-child(4),
+    .items-table td:nth-child(5),
+    .items-table td:nth-child(6),
+    .items-table td:nth-child(7),
+    .items-table td:nth-child(8) { 
+      text-align: right;
+    }
+
+    .item-name {
+      font-weight: 600;
+      color: #212529;
+      margin-bottom: 0.2rem;
+    }
+
+    .item-description {
+      margin-top: 0.3rem;
+      color: #6c757d;
+      font-size: 0.75rem;
+      line-height: 1.3;
+    }
+
+    /* Mobile card view for items */
+    .items-mobile {
+      display: none;
+    }
+
+    .item-card {
+      background: #f8f9fa;
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .item-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #dee2e6;
+    }
+
+    .item-card-number {
+      background: #0d6efd;
+      color: white;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .item-card-title {
+      flex: 1;
+      margin-left: 0.75rem;
+    }
+
+    .item-card-title .item-name {
+      font-size: 1rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .item-card-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .item-card-field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .item-card-field.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .item-card-label {
+      font-size: 0.75rem;
+      color: #6c757d;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.25rem;
+    }
+
+    .item-card-value {
+      font-size: 0.9rem;
+      color: #212529;
+      font-weight: 600;
+    }
+
+    .item-card-total {
+      grid-column: 1 / -1;
+      background: white;
+      padding: 0.75rem;
+      border-radius: 6px;
+      margin-top: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .item-card-total .item-card-label {
+      margin: 0;
+    }
+
+    .item-card-total .item-card-value {
+      font-size: 1.1rem;
+      color: #0d6efd;
+    }
+
+    /* Signature section */
+    .signature-section {
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 2px solid #dee2e6;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+
+    .signature-box {
+      text-align: center;
+    }
+
+    .signature-line {
+      width: 180px;
+      height: 50px;
+      margin: 0 auto 0.4rem auto;
+      border-bottom: 2px solid #495057;
+    }
+
+    .signature-label {
+      color: #6c757d;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin: 0;
+    }
+
+    /* Footer */
+    .invoice-footer {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid #dee2e6;
+      text-align: center;
+      color: #6c757d;
+      font-size: 0.75rem;
+    }
+
+    /* Action buttons */
+    .action-buttons {
+      text-align: center;
+      margin: 2rem 0;
+      padding: 0 1rem;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 0.75rem 2rem;
+      margin: 0.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 6px;
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: #0d6efd;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #0b5ed7;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
+    }
+
+    .btn-outline {
+      background: white;
+      color: #28a745;
+      border: 2px solid #28a745;
+    }
+
+    .btn-outline:hover {
+      background: #28a745;
+      color: white;
+    }
+
+    /* Utilities */
+    .text-muted {
+      color: #6c757d !important;
+    }
+
+    .fw-bold {
+      font-weight: 700 !important;
+    }
+
+    .currency {
+      font-family: 'Courier New', monospace;
+    }
+
+    /* ==================== TABLET RESPONSIVE (768px - 1024px) ==================== */
+    @media (max-width: 1024px) and (min-width: 769px) {
+      #invoice-wrapper {
+        padding: 20px;
+        margin: 1rem;
+      }
+
+      .company-logo {
+        max-width: 160px;
+      }
+
+      .invoice-meta h1 {
+        font-size: 1.5rem;
+      }
+
+      .party-details {
+        gap: 1rem;
+      }
+
+      .items-table {
+        font-size: 0.75rem;
+      }
+
+      .items-table th,
+      .items-table td {
+        padding: 0.5rem 0.4rem;
+      }
+
+      /* Hide less important columns on tablet */
+      .items-table th:nth-child(3),
+      .items-table td:nth-child(3) {
+        display: none;
+      }
+    }
+
+    /* ==================== MOBILE RESPONSIVE (up to 768px) ==================== */
+    @media (max-width: 768px) {
+      body {
+        background: white;
+      }
+
+      #invoice-wrapper {
+        padding: 1rem;
+        margin: 0;
+        box-shadow: none;
+        width: 100%;
+      }
+
+      /* Header adjustments */
+      .invoice-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+      }
+
+      .company-logo {
+        max-width: 140px;
+      }
+
+      .invoice-meta {
+        text-align: center;
+        width: 100%;
+      }
+
+      .invoice-meta h1 {
+        font-size: 1.5rem;
+      }
+
+      .invoice-meta p {
+        font-size: 0.85rem;
+      }
+
+      /* Title bar */
+      .invoice-title-bar {
+        padding: 0.75rem 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .invoice-title-bar h2 {
+        font-size: 1.1rem;
+      }
+
+      .invoice-title-bar .invoice-date {
+        font-size: 0.8rem;
+      }
+
+      /* Party details stack vertically */
+      .party-details {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .party-box {
+        padding: 1rem;
+      }
+
+      .party-box h3 {
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .party-box h4 {
+        font-size: 1.1rem;
+      }
+
+      .party-box p {
+        font-size: 0.8rem;
+      }
+
+      .summary-table td,
+      .summary-table th {
+        padding: 0.4rem 0.5rem;
+        font-size: 0.8rem;
+      }
+
+      .summary-table .balance-row {
+        font-size: 0.9rem;
+      }
+
+      /* Hide desktop table, show mobile cards */
+      .items-table {
+        display: none;
+      }
+
+      .items-mobile {
+        display: block;
+      }
+
+      .items-section h3 {
+        font-size: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      /* Signature section */
+      .signature-section {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+      }
+
+      .signature-line {
+        width: 100%;
+        max-width: 200px;
+      }
+
+      .signature-label {
+        font-size: 0.8rem;
+      }
+
+      /* Footer */
+      .invoice-footer {
+        margin-top: 1rem;
+        font-size: 0.7rem;
+      }
+
+      /* Buttons */
+      .action-buttons {
+        margin: 1rem 0;
+      }
+
+      .btn {
+        width: 100%;
+        max-width: 300px;
+        padding: 0.85rem 1.5rem;
+        font-size: 0.95rem;
+        margin: 0.5rem 0;
+      }
+    }
+
+    /* ==================== SMALL MOBILE (up to 480px) ==================== */
+    @media (max-width: 480px) {
+      #invoice-wrapper {
+        padding: 0.75rem;
+      }
+
+      .company-logo {
+        max-width: 120px;
+      }
+
+      .invoice-meta h1 {
+        font-size: 1.3rem;
+      }
+
+      .invoice-title-bar {
+        padding: 0.6rem 0.75rem;
+      }
+
+      .invoice-title-bar h2 {
+        font-size: 1rem;
+      }
+
+      .invoice-title-bar .invoice-date {
+        font-size: 0.75rem;
+      }
+
+      .party-box {
+        padding: 0.75rem;
+      }
+
+      .party-box h3 {
+        font-size: 0.85rem;
+      }
+
+      .party-box h4 {
+        font-size: 1rem;
+      }
+
+      .item-card {
+        padding: 0.75rem;
+      }
+
+      .item-card-body {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+      }
+
+      .signature-section {
+        gap: 1rem;
+      }
+
+      .btn {
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+      }
+    }
+
+    /* ==================== LANDSCAPE MOBILE ==================== */
+    @media (max-width: 900px) and (orientation: landscape) {
+      #invoice-wrapper {
+        margin: 0.5rem auto;
+        max-width: 95%;
+      }
+
+      .party-details {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .signature-section {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Back button -->
+  <div class="no-print action-buttons" style="margin-top: 1rem;">
+    <a href="{% url 'saleslist' %}" class="btn btn-outline">
+      ← Back to Sales List
+    </a>
+  </div>
+
+  <!-- Invoice wrapper -->
+  <div id="invoice-wrapper">
+    
+    <!-- Header -->
+    <div class="invoice-header">
+      <div>
+        <img src="{% static 'images/logo/ms-info-logo.png' %}" 
+             class="company-logo" 
+             alt="Solv-IT Logo"
+             crossorigin="anonymous"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+        <div style="display:none; font-size: 1.5rem; font-weight: 700; color: #212529;">SOLV-IT</div>
+      </div>
+      <div class="invoice-meta">
+        <h1>SERVICE BILL</h1>
+        <p><strong>Invoice No:</strong> SERINV-{{ servicebill.id }}</p>
+        <p><strong>Date:</strong> {{ servicebill.date_created|date:"d/m/Y" }}</p>
+      </div>
+    </div>
+
+    <!-- Invoice title bar -->
+    <div class="invoice-title-bar">
+      <h2>Service Bill</h2>
+      <p class="invoice-date">Invoice #SERINV-{{ servicebill.id }} • {{ servicebill.date_created|date:"d F Y" }}</p>
+    </div>
+
+    <!-- Party details -->
+    <div class="party-details">
+      <!-- Customer details -->
+      <div class="party-box">
+        <h3>Bill To</h3>
+        <h4>{{ servicebill.customer.first_name }} {{ servicebill.customer.last_name }}</h4>
+        <p>{{ servicebill.customer.address }}</p>
+        <p><strong>Phone:</strong> {{ servicebill.customer.phone }}</p>
+        <p><strong>GSTIN:</strong> {{ servicebill.customer.gstin|default:"N/A" }}</p>
+      </div>
+
+      <!-- Payment summary -->
+      <div class="party-box">
+        <h3>Payment Summary</h3>
+        <table class="summary-table">
+          <tbody>
+            <tr>
+              <th>Subtotal</th>
+              <td class="currency">₹{{ servicebill.total_amount|floatformat:2 }}</td>
+            </tr>
+            <tr>
+              <th>GST</th>
+              <td class="currency">₹{{ servicebill.total_tax|floatformat:2 }}</td>
+            </tr>
+            <tr class="total-row">
+              <th>Grand Total</th>
+              <td class="currency">₹{{ servicebill.grand_total|floatformat:2 }}</td>
+            </tr>
+            <tr class="status-row">
+              <th>Payment Status</th>
+              <td>{{ servicebill.status }}</td>
+            </tr>
+            <tr class="balance-row {% if balance == 0 %}paid{% endif %}">
+              <th>Balance Due</th>
+              <td class="currency">₹{{ balance|floatformat:2 }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Items section -->
+    <div class="items-section">
+      <h3>Service Items</h3>
+      
+      <!-- Desktop/Tablet Table View -->
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Item</th>
+            <th>Description</th>
+            <th>Qty</th>
+            <th>Amount</th>
+            <th>Tax %</th>
+            <th>Tax Amt</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>
+              <div class="item-name">{{ item.item_name }}</div>
+            </td>
+            <td>
+              {% if item.description %}
+                <div class="item-description">{{ item.description|safe }}</div>
+              {% else %}
+                <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+            <td>{{ item.qty }}</td>
+            <td class="currency">₹{{ item.amount|floatformat:2 }}</td>
+            <td>{{ item.tax_percent }}%</td>
+            <td class="currency">₹{{ item.tax_amt|floatformat:2 }}</td>
+            <td class="currency fw-bold">₹{{ item.grand_total|floatformat:2 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- Mobile Card View -->
+      <div class="items-mobile">
+        {% for item in items %}
+        <div class="item-card">
+          <div class="item-card-header">
+            <div class="item-card-number">{{ forloop.counter }}</div>
+            <div class="item-card-title">
+              <div class="item-name">{{ item.item_name }}</div>
+            </div>
+          </div>
+          
+          {% if item.description %}
+          <div class="item-card-field full-width" style="margin-bottom: 0.75rem;">
+            <div class="item-card-label">Description</div>
+            <div class="item-card-value" style="font-weight: 400; color: #495057; font-size: 0.85rem;">
+              {{ item.description|safe }}
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="item-card-body">
+            <div class="item-card-field">
+              <div class="item-card-label">Quantity</div>
+              <div class="item-card-value">{{ item.qty }}</div>
+            </div>
+            <div class="item-card-field">
+              <div class="item-card-label">Amount</div>
+              <div class="item-card-value currency">₹{{ item.amount|floatformat:2 }}</div>
+            </div>
+            <div class="item-card-field">
+              <div class="item-card-label">Tax Rate</div>
+              <div class="item-card-value">{{ item.tax_percent }}%</div>
+            </div>
+            <div class="item-card-field">
+              <div class="item-card-label">Tax Amount</div>
+              <div class="item-card-value currency">₹{{ item.tax_amt|floatformat:2 }}</div>
+            </div>
+            <div class="item-card-total">
+              <div class="item-card-label">Total</div>
+              <div class="item-card-value currency">₹{{ item.grand_total|floatformat:2 }}</div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Signature section -->
+    <div class="signature-section">
+      <div class="signature-box">
+        <div class="signature-line"></div>
+        <p class="signature-label">Authorized Signature</p>
+        <p class="text-muted" style="font-size: 0.75rem; margin-top: 0.4rem;">Company Seal & Signature</p>
+      </div>
+      <div class="signature-box">
+        <div class="signature-line"></div>
+        <p class="signature-label">Customer Signature</p>
+        <p class="text-muted" style="font-size: 0.75rem; margin-top: 0.4rem;">Received in good condition</p>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="invoice-footer">
+      <p><strong>Thank you for your business!</strong></p>
+      <p class="text-muted">This is a computer-generated invoice and does not require a physical signature.</p>
+    </div>
+  </div>
+
+  <!-- Download button -->
+  <div class="no-print action-buttons">
+    <button id="downloadBtn" class="btn btn-primary">
+      📥 Download PDF
+    </button>
+  </div>
+
+  <!-- JavaScript -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    document.getElementById("downloadBtn").addEventListener("click", function () {
+      const element = document.getElementById("invoice-wrapper");
+      const isMobile = window.innerWidth <= 768;
+      
+      // Generate filename with timestamp
+      const now = new Date();
+      const pad = (n) => n.toString().padStart(2, '0');
+      const formattedDate = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+      const invoiceNo = "SERINV-{{ servicebill.id }}";
+      const filename = `${invoiceNo}_${formattedDate}.pdf`;
+
+      // If on mobile, temporarily force desktop view for PDF generation
+      if (isMobile) {
+        // Add a class to force desktop layout
+        document.body.classList.add('pdf-generating');
+        
+        // Add styles to force desktop view
+        const style = document.createElement('style');
+        style.id = 'pdf-desktop-override';
+        style.innerHTML = `
+          .pdf-generating #invoice-wrapper {
+            width: 210mm !important;
+            padding: 15mm !important;
+            margin: 0 !important;
+          }
+          .pdf-generating .items-table {
+            display: table !important;
+          }
+          .pdf-generating .items-mobile {
+            display: none !important;
+          }
+          .pdf-generating .invoice-header {
+            flex-direction: row !important;
+            align-items: flex-start !important;
+          }
+          .pdf-generating .invoice-meta {
+            text-align: right !important;
+          }
+          .pdf-generating .party-details {
+            grid-template-columns: 1fr 1fr !important;
+          }
+          .pdf-generating .signature-section {
+            grid-template-columns: 1fr 1fr !important;
+          }
+          .pdf-generating .company-logo {
+            max-width: 200px !important;
+          }
+          .pdf-generating .invoice-meta h1 {
+            font-size: 1.75rem !important;
+          }
+          .pdf-generating .invoice-title-bar h2 {
+            font-size: 1.3rem !important;
+          }
+          .pdf-generating .party-box {
+            padding: 1.25rem !important;
+          }
+          .pdf-generating .items-table {
+            font-size: 0.8rem !important;
+          }
+          .pdf-generating .items-table th,
+          .pdf-generating .items-table td {
+            padding: 0.7rem 0.6rem !important;
+          }
+        `;
+        document.head.appendChild(style);
+      }
+
+      // Small delay to ensure styles are applied
+      setTimeout(() => {
+        // PDF options - OPTIMIZED FOR SINGLE PAGE
+        const opt = {
+          margin: [8, 8, 8, 8],
+          filename: filename,
+          image: { type: 'jpeg', quality: 0.95 },
+          html2canvas: { 
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            logging: false,
+            scrollY: 0,
+            scrollX: 0,
+            windowHeight: element.scrollHeight,
+            backgroundColor: '#ffffff',
+            width: isMobile ? 794 : element.scrollWidth, // Force A4 width (210mm = 794px at 96dpi)
+          },
+          jsPDF: { 
+            unit: 'mm', 
+            format: 'a4', 
+            orientation: 'portrait',
+            compress: true
+          },
+          pagebreak: { 
+            mode: ['avoid-all'],
+            before: '.no-break',
+            avoid: ['tr', '.party-box', '.signature-section']
+          }
+        };
+
+        // Generate and download PDF
+        html2pdf().set(opt).from(element).save().then(() => {
+          // Clean up: remove override styles and class after PDF generation
+          if (isMobile) {
+            document.body.classList.remove('pdf-generating');
+            const overrideStyle = document.getElementById('pdf-desktop-override');
+            if (overrideStyle) {
+              overrideStyle.remove();
+            }
+          }
+        });
+      }, 100);
+    });
+  </script>
+</body>
+</html>
+{% endblock %}

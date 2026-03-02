@@ -1,0 +1,128 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+<div class="container my-4">
+
+    <!-- Header Section -->
+    <div class="card glass-header shadow-lg rounded-4 p-4 mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-12 col-md-6">
+                <h4 class="fw-bold text-gradient text-center text-md-start">👥 Customers</h4>
+            </div>
+            <div class="col-12 col-md-6 text-center text-md-end">
+                <a class="btn btn-neon btn-sm rounded-pill shadow-sm" href="{% url 'customer_create' %}">
+                    <i class="fa-solid fa-plus"></i> Add New Customer
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customers Card List -->
+    <div class="row g-4">
+        {% for customer in customers %}
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card glass-table shadow-sm p-3 h-100">
+                <div class="card-body">
+                    <h5 class="card-title text-info">{{ customer.first_name }} {{ customer.last_name }}</h5>
+                    <p class="card-text text-white mb-1"><strong>Address:</strong> {{ customer.address }}</p>
+                    <p class="card-text text-white mb-1"><strong>Email:</strong> {{ customer.email }}</p>
+                    <p class="card-text text-white mb-1"><strong>Phone:</strong> {{ customer.phone }}</p>
+                    <p class="card-text text-white mb-3"><strong>GSTIN:</strong> {{ customer.gstin }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'customer_update' customer.pk %}" class="btn btn-outline-light btn-sm flex-grow-1">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        <a href="{% url 'customer_delete' customer.pk %}" class="btn btn-outline-danger btn-sm flex-grow-1">
+                            <i class="fas fa-trash-alt"></i> Delete
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center text-muted py-3">
+                No customers found
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<style>
+/* 🌙 Dark Background */
+body {
+    background: radial-gradient(circle at top left, #0d1117, #050608);
+    color: #e6edf3;
+}
+
+/* 🧊 Glass Cards */
+.glass-table {
+    background: rgba(20, 20, 20, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 16px;
+    color: #e6edf3;
+}
+
+/* 🧊 Glass Header */
+.glass-header {
+    background: rgba(30, 30, 30, 0.6);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* ✨ Neon Button */
+.btn-neon {
+    background: linear-gradient(90deg, #0dcaf0, #20c997);
+    border: none;
+    color: #fff;
+    transition: all 0.3s ease;
+}
+.btn-neon:hover {
+    background: linear-gradient(90deg, #20c997, #0dcaf0);
+    box-shadow: 0 0 15px rgba(13, 202, 240, 0.6);
+    transform: translateY(-2px);
+}
+
+/* 🪟 Responsive Card Buttons */
+.btn-outline-light {
+    color: #0dcaf0;
+    border-color: #0dcaf0;
+}
+.btn-outline-light:hover {
+    background: #0dcaf0;
+    color: #000;
+    box-shadow: 0 0 10px rgba(13, 202, 240, 0.4);
+}
+
+.btn-outline-danger {
+    color: #ff4d4d;
+    border-color: #ff4d4d;
+}
+.btn-outline-danger:hover {
+    background: #ff4d4d;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(255, 77, 77, 0.4);
+}
+
+/* 💫 Gradient Text */
+.text-gradient {
+    background: linear-gradient(90deg, #0dcaf0, #20c997, #ffc107);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* 🔹 Responsive Layout Adjustments */
+@media (max-width: 576px) {
+    .card .card-body {
+        padding: 1rem;
+    }
+    .btn.flex-grow-1 {
+        flex-grow: unset;
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}

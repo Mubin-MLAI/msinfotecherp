@@ -1,0 +1,202 @@
+<!-- Updated Modern Dark UI/UX Invoice Template -->
+{% extends "store/base.html" %}
+{% load static %}
+{% block title %}Transaction detail{% endblock %}
+{% block content %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Invoice</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" />
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+    }
+
+    .container {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 20mm;
+      background: #161b22;
+      border-radius: 16px;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .invoice-header {
+      background: linear-gradient(135deg, #0077b6, #0096c7);
+      padding: 25px;
+      border-radius: 12px;
+      color: white;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+    }
+
+    .invoice-header h6 {
+      margin: 0;
+    }
+
+    table.invoice thead th {
+      background-color: rgba(0, 150, 199, 0.2);
+      color: #90e0ef;
+      border: none;
+    }
+
+    table.invoice tbody tr {
+      background: #1e242c;
+      border-bottom: 1px solid #2c323a;
+    }
+
+    table.invoice tbody tr:hover {
+      background: #252d36;
+    }
+
+    .summary-table th,
+    .summary-table td {
+      color: #caf0f8;
+    }
+
+    .total-bg {
+      background: rgba(0, 150, 199, 0.2);
+      color: #90e0ef;
+    }
+
+    .signature-line {
+      border-top: 1px solid #555;
+      width: 200px;
+      margin: 0 auto 0.5rem auto;
+    }
+
+    #downloadBtn {
+      background: #0096c7;
+      border: none;
+      padding: 10px 25px;
+      border-radius: 8px;
+      color: white;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(0, 150, 199, 0.4);
+    }
+
+    #downloadBtn:hover {
+      background: #0077b6;
+    }
+  </style>
+</head>
+<body>
+
+<div id="invoice" class="container my-3 px-5 py-5">
+  <!-- HEADER -->
+  <div class="text-center mb-4">
+    <img src="/static/images/logo/solvit1.png" style="max-width: 45%; height: auto;" alt="Solv-IT Logo" />
+  </div>
+
+  <!-- INVOICE HEADER -->
+  <div class="invoice-header mt-3 mb-5">
+    <div class="row">
+      <div class="col-6">
+        <h6><b>Invoice No:</b> INV{{ purchase.id }}</h6>
+        <h6><b>Date:</b> {{ purchase.date_added|date:"d/m/Y" }}</h6>
+      </div>
+      <div class="col-6 text-right">
+        <h6><b>Address:</b> Shop No 3&4, Kulsum Heritage, Opp. Animal Quarantine, Sector 12-E, Navi Mumbai - 400709</h6>
+        <h6><b>Phone:</b> +91 922-296-6631</h6>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVOICE DETAILS -->
+  <div class="row mb-4">
+    <div class="col-6">
+      <h5 class="text-info">Invoiced To:</h5>
+      <h4 class="text-light"><strong>{{ purchase.vendor.name }}</strong></h4>
+      <p>{{ purchase.vendor.address }}</p>
+      <p>{{ purchase.vendor.phone }}</p>
+      <p><b>GSTIN:</b> {{ purchase.vendor.gstin }}</p>
+    </div>
+
+    <div class="col-6">
+      <table class="table table-borderless text-right summary-table">
+        <tr><th>Subtotal</th><td>₹{{ purchase.sub_total|floatformat:2 }}</td></tr>
+        <tr><th>GST (%)</th><td>{{ purchase.tax_percentage }}%</td></tr>
+        <tr><th>GST Amount</th><td>₹{{ purchase.tax_amount|floatformat:2 }}</td></tr>
+        <tr><th>Shipping</th><td>₹0.00</td></tr>
+        <tr class="total-bg"><th>Total Amount</th><td>₹{{ purchase.grand_total|floatformat:2 }}</td></tr>
+        <tr class="text-success"><th>Amount Paid</th><td>₹{{ purchase.amount_paid|floatformat:2 }}</td></tr>
+        <tr class="{% if purchase.amount_change > 0 %}text-warning{% else %}text-success{% endif %}"><th>Balance Due</th><td>₹{{ purchase.amount_change|floatformat:2 }}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ITEMS TABLE -->
+  <table class="invoice table table-dark table-hover">
+    <thead>
+      <tr>
+        <th>No.</th>
+        <th>Item</th>
+        <th>Qty</th>
+        <th>Price</th>
+        <th>GST</th>
+        <th>Amount</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for detail in purchase.purchasedetail_set.all %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td><strong>{{ detail.item.name }} ({{ detail.item.serialno }})</strong><br>{{ detail.description|safe }}</td>
+        <td>{{ detail.quantity }}</td>
+        <td>₹{{ detail.price|floatformat:2 }}</td>
+        <td>{{ detail.tax|floatformat:2 }}%</td>
+        <td>₹{{ detail.total|floatformat:2 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- SIGNATURE SECTION -->
+  <div class="row mt-5 text-center">
+    <div class="col-6">
+      <div class="signature-line"></div>
+      <p>Company Signature</p>
+    </div>
+    <div class="col-6">
+      <div class="signature-line"></div>
+      <p>Client Signature</p>
+    </div>
+  </div>
+</div>
+
+<div class="text-center my-4">
+  <button id="downloadBtn" class="btn">Download PDF</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+  document.getElementById("downloadBtn").addEventListener("click", function () {
+    const { jsPDF } = window.jspdf;
+    html2canvas(document.getElementById("invoice"), {
+      scale: 3,
+      useCORS: true,
+    }).then((canvas) => {
+      const imgData = canvas.toDataURL("image/jpeg");
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+      pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
+      pdf.save("INV{{ purchase.id }}.pdf");
+    });
+  });
+</script>
+
+</body>
+</html>
+
+{% endblock %}
