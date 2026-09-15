@@ -130,6 +130,10 @@ class catogaryitem(models.Model):
         ('processor', 'Processors'),
         ('hdd', 'HDDs'),
         ('ram', 'RAMs'),
+        ('screen', 'Screen'),
+        ('keyboard', 'Keyboard'),
+        ('mouse', 'Mouse'),
+        ('other', 'Other'),
     ]
     
     category = models.CharField(
@@ -174,6 +178,11 @@ class Item(models.Model):
         ('customer', 'Customer'),
     ]
 
+    YES_NO_CHOICES = [
+        ('yes', 'Yes'),
+        ('no', 'No'),
+    ]
+
     slug = AutoSlugField(unique=False, populate_from='name')
     name = models.CharField(max_length=50)
     serialno = models.CharField(max_length=50, unique=False, null=True)
@@ -187,6 +196,9 @@ class Item(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
     purchased_code =  models.CharField(max_length=100,null=True, blank=True)
     purchased_type =  models.CharField(max_length=50, choices=Purchase_type, default=None, null=True, blank=True)
+    screen = models.CharField(max_length=100, blank=True, default='')
+    keyboard = models.CharField(max_length=3, choices=YES_NO_CHOICES, blank=True, default='')
+    mouse = models.CharField(max_length=3, choices=YES_NO_CHOICES, blank=True, default='')
     note = models.TextField(max_length=500, null=True, blank=True, help_text="Additional notes about the item")
 
     created_by = models.ForeignKey(

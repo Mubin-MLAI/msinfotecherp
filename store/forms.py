@@ -30,6 +30,7 @@ class ItemForm(forms.ModelForm):
         fields = [
             'name', 'serialno', 'make_and_models',
             'processors', 'rams', 'hdds', 'ssds', 'price', 'purchased_code','purchased_type', 'note',
+            'screen', 'keyboard', 'mouse',
             'smps_status', 'motherboard_status', 
             # 'smps_replacement_description', 'motherboard_replacement_description',
         ]
@@ -55,6 +56,17 @@ class ItemForm(forms.ModelForm):
                 
             }),
             'purchased_type': forms.Select(attrs={'class': 'form-control'}),
+            'screen': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Enter screen details',
+            }),
+            'keyboard': forms.Select(attrs={'class': 'form-control dark-select'}),
+            'mouse': forms.Select(attrs={'class': 'form-control dark-select'}),
+            'note': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Enter any additional notes about the item',
+            }),
             'smps_status': forms.Select(attrs={'class': 'form-control'}),
             'smps_replacement_description': forms.TextInput(attrs={'class': 'form-control'}),
             'motherboard_status': forms.Select(attrs={'class': 'form-control', }),
@@ -191,7 +203,7 @@ class catogaryForm(forms.ModelForm):
     # Optionally, if you want to add extra validation for the category field
     def clean_category(self):
         category = self.cleaned_data.get('category')
-        if category not in ['ssd', 'processor', 'hdd', 'ram']:
+        if category not in [choice[0] for choice in catogaryitem.CATEGORY_CHOICES]:
             raise forms.ValidationError("Invalid category selected.")
         return category
 

@@ -577,8 +577,37 @@ def SaleCreateView(request):
                     raise ValueError("Invalid bank account selected")
                 
             # Calculate dynamic status
-            amount_paid = float(data["amount_paid"])
-            grand_total = float(data["grand_total"])
+            from decimal import Decimal, ROUND_HALF_UP
+
+            def money(value):
+                return Decimal(str(value or 0)).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+
+            items = data["items"]
+            if not isinstance(items, list):
+                raise ValueError("Items should be a list")
+
+            gross_subtotal = Decimal("0.00")
+            total_discount = Decimal("0.00")
+            for item in items:
+                quantity = int(item.get("quantity", 0))
+                sell_price = money(item.get("sell_price", item.get("price", 0)))
+                discount_amount = money(item.get("discount_amount", 0))
+                gross_subtotal += sell_price * quantity
+                total_discount += discount_amount * quantity
+
+            gross_subtotal = money(gross_subtotal)
+            total_discount = money(total_discount)
+            discounted_subtotal = max(gross_subtotal - total_discount, Decimal("0.00"))
+            tax_percentage = Decimal(str(data.get("tax_percentage", 0) or 0))
+            tax_amount = money(discounted_subtotal * tax_percentage / Decimal("100"))
+            grand_total_decimal = money(discounted_subtotal + tax_amount)
+            amount_paid_decimal = money(data["amount_paid"])
+            amount_change_decimal = money(grand_total_decimal - amount_paid_decimal)
+
+            amount_paid = float(amount_paid_decimal)
+            grand_total = float(grand_total_decimal)
 
             if amount_paid >= grand_total:
                 sale_status = 'Paid'
@@ -590,15 +619,15 @@ def SaleCreateView(request):
             # ✅ Build sale (main) attributes
             sale_attributes = {
                 "customer": Customer.objects.get(id=int(data['customer'])),
-                "sub_total": float(data["sub_total"]),
-                "grand_total": float(data["grand_total"]),
-                "tax_amount": float(data.get("tax_amount", 0.0)),
-                "tax_percentage": float(data.get("tax_percentage", 0.0)),
-                "amount_paid": float(data["amount_paid"]),
-                "amount_change": float(data["amount_change"]),
+                "sub_total": gross_subtotal,
+                "grand_total": grand_total_decimal,
+                "tax_amount": tax_amount,
+                "tax_percentage": float(tax_percentage),
+                "amount_paid": amount_paid_decimal,
+                "amount_change": amount_change_decimal,
                 "payment_type": data['payment_type'],
-                "total_discount_amount": data['total_discount_amount'],
-                "actual_total_price_before_discount": data['actual_total_price_before_discount'],
+                "total_discount_amount": total_discount,
+                "actual_total_price_before_discount": gross_subtotal,
                 "bank_account": bank_account,
                 "status": sale_status  # <-- Now saving dynamic status
             }
@@ -608,10 +637,6 @@ def SaleCreateView(request):
                 logger.info(f"Sale created: {new_sale}")
 
                 # ✅ Process each item
-                items = data["items"]
-                if not isinstance(items, list):
-                    raise ValueError("Items should be a list")
-
                 for item in items:
                     if not all(k in item for k in ["id", "price", "quantity", "total_item"]):
                         raise ValueError("Item is missing required fields")
@@ -623,32 +648,34 @@ def SaleCreateView(request):
 
                     # ✅ Auto-generate description
                     components = catogaryitem.objects.filter(serial_no=item_instance.serialno)
-                    grouped = {
-                        'processor': [],
-                        'ram': [],
-                        'hdd': [],
-                        'ssd': []
-                    }
+                    grouped = {}
 
                     for comp in components:
-                        grouped[comp.category].append(f"{comp.name} X({comp.quantity})")
+                        grouped.setdefault(comp.category, []).append(
+                            f"{comp.name} X({comp.quantity})"
+                        )
 
                     description = ""
-                    for cat in ['processor', 'ram', 'hdd', 'ssd']:
-                        if grouped[cat]:
+                    for cat, values in grouped.items():
+                        if values:
                             category_display = cat.upper()
-                            values = ", ".join(grouped[cat])
-                            description += f"{category_display}: {values}<br>"
+                            description += (
+                                f"{category_display}: {', '.join(values)}<br>"
+                            )
 
                     # ✅ Create SaleDetail with generated description
+                    quantity = int(item["quantity"])
+                    sell_price = money(item.get("sell_price", item.get("price", 0)))
+                    gross_line_total = money(sell_price * quantity)
+
                     SaleDetail.objects.create(
                         sale=new_sale,
                         item=item_instance,
-                        quantity=int(item["quantity"]),
+                        quantity=quantity,
                         price=float(item["price"]),
-                        sell_price=float(item["sell_price"]),
-                        total_detail=float(item["total_item"]),
-                        discount_amount=float(item.get("discount_amount", 0.0)),
+                        sell_price=sell_price,
+                        total_detail=gross_line_total,
+                        discount_amount=money(item.get("discount_amount", 0)),
                         gst_amount=float(item.get("gst_amount", 0.0)),
                         description=description  # Auto-generated HTML
                     )
@@ -962,22 +989,21 @@ def PurchaseCreateListView(request):
 
                     # ✅ Auto-generate description
                     components = catogaryitempurchased.objects.filter(serial_no=item_instance.serialno)
-                    grouped = {
-                        'processor': [],
-                        'ram': [],
-                        'hdd': [],
-                        'ssd': []
-                    }
+                    grouped = {}
 
                     for comp in components:
-                        grouped[comp.category].append(f"{comp.name} X({comp.quantity})")
+                        grouped.setdefault(comp.category, []).append(
+                            f"{comp.name} X({comp.quantity})"
+                        )
 
                     description = ""
-                    for cat in ['processor', 'ram', 'hdd', 'ssd']:
-                        if grouped[cat]:
+                    for cat, values in grouped.items():
+                        if values:
                             category_display = cat.upper()
-                            values = ", ".join(grouped[cat])
-                            description += f"{category_display}: {values} ({comp.serial_no})<br>"
+                            description += (
+                                f"{category_display}: {', '.join(values)} "
+                                f"({comp.serial_no})<br>"
+                            )
 
                     # ✅ Create SaleDetail with generated description
                     PurchaseDetail.objects.create(

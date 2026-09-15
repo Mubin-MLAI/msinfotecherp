@@ -313,6 +313,10 @@ class SaleDetail(models.Model):
         null=True, blank=True
     )
 
+    @property
+    def gross_total(self):
+        return (self.sell_price or self.price or 0) * self.quantity
+
 
     class Meta:
         db_table = "sale_details"

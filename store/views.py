@@ -456,6 +456,24 @@ class ProductCreateView(LoginRequiredMixin, CreateView):
         serialno = item.serialno.strip()
         component_fields = ['processor', 'ram', 'hdd', 'ssd']
 
+        # Keep display and peripheral selections available in the category
+        # inventory as one unit each for the created product.
+        selected_accessories = [
+            ('screen', item.screen),
+            ('keyboard', item.keyboard),
+            ('mouse', item.mouse),
+        ]
+        for category, name in selected_accessories:
+            if name:
+                catogaryitem.objects.create(
+                    name=name.upper(),
+                    category=category,
+                    serial_no=serialno,
+                    quantity=1,
+                    unit_price=0.00,
+                    created_by=self.request.user,
+                )
+
         # Prepare audit data
         audit_data = {
             'serial_no': serialno,
@@ -559,6 +577,12 @@ class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     def form_valid(self, form):
         # Extract raw strings from POST
         print("FORM ERRORS:", form.errors)
+
+        # The operative page contains multiple forms. Only update the note
+        # when that field was submitted, so parts-only actions preserve it.
+        if 'note' in self.request.POST:
+            form.instance.note = self.request.POST.get('note', '').strip()
+
         ram_names = self.request.POST.get("ram", "")
         ram_qtys = self.request.POST.get("ram_qty", "")
         

@@ -316,6 +316,14 @@ select option {
                                 </div>
                             </div>
 
+                            <div class="row mb-3">
+                                <div class="col-md-12">
+                                    <label for="{{ form.note.id_for_label }}" class="form-label">Note</label>
+                                    {{ form.note }}
+                                    <div class="text-danger">{{ form.note.errors }}</div>
+                                </div>
+                            </div>
+
                             <!-- SMPS Status -->
                             <div class="col-md-6 col-lg-8">
                                 <label for="smps_status" class="form-label">SMPS / Adapter Status</label>
@@ -509,6 +517,24 @@ select option {
                                     <input type="text" id="purchased_code" name="purchased_code" class="form-control"
                                         value="{{ form.purchased_code.value }}"  style="background-color: #060606;" readonly>
                                     <div class="text-danger">{{ form.purchased_code.errors }}</div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <label for="{{ form.screen.id_for_label }}" class="form-label">Screen</label>
+                                    {{ form.screen }}
+                                    <div class="text-danger">{{ form.screen.errors }}</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="{{ form.keyboard.id_for_label }}" class="form-label">Keyboard</label>
+                                    {{ form.keyboard }}
+                                    <div class="text-danger">{{ form.keyboard.errors }}</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="{{ form.mouse.id_for_label }}" class="form-label">Mouse</label>
+                                    {{ form.mouse }}
+                                    <div class="text-danger">{{ form.mouse.errors }}</div>
                                 </div>
                             </div>
 

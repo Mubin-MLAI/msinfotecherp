@@ -727,7 +727,6 @@ tbody td input.form-control {
             var actual_total_price_before_discount = 0.00;
 
             var tax_percentage = parseFloat($('#tax_percentage').val()) || 0;
-            var discount_amount = parseFloat($('#discount_amount').val()) || 0;
 
             $.each(this.products.items, function (pos, dict) {
                 dict.pos = pos;
@@ -735,26 +734,24 @@ tbody td input.form-control {
                 var discountAmount = (dict.discount_amount !== undefined && !isNaN(dict.discount_amount)) ? parseFloat(dict.discount_amount) : 0;
                 var quantity = dict.quantity || 0;
                 
-                actual_total_price_before_discount += quantity * sellPrice;
-                var totalAfterDiscount = roundTo(quantity * (sellPrice - discountAmount), 2);
-                dict.total_item = totalAfterDiscount;
-                sub_total += totalAfterDiscount;
+                var grossLineTotal = roundTo(quantity * sellPrice, 2);
+                actual_total_price_before_discount += grossLineTotal;
+                dict.total_item = grossLineTotal;
+                sub_total += quantity * sellPrice;
                 total_discount_amount += discountAmount * quantity;
             });
 
-            $('#actual_total_price_before_discount').val(roundTo(actual_total_price_before_discount, 2));
-            $('#total_discount_amount').val(roundTo(total_discount_amount, 2));
+            var gross_subtotal = roundTo(sub_total, 2);
+            var total_discount = roundTo(total_discount_amount, 2);
+            var discounted_subtotal = roundTo(
+                Math.max(gross_subtotal - total_discount, 0),
+                2
+            );
 
-            this.products.sub_total = roundTo(sub_total, 2);
-            $('input[name="sub_total"]').val(this.products.sub_total);
-
-            var discounted_subtotal = this.products.sub_total - discount_amount;
-            if (discounted_subtotal < 0) discounted_subtotal = 0;
-            this.products.discount_amount = discount_amount;
-            $('input[name="discount_amount"]').val(this.products.discount_amount);
-
-            this.products.sub_total = roundTo(discounted_subtotal, 2);
-            $('input[name="sub_total"]').val(this.products.sub_total);
+            $('#actual_total_price_before_discount').val(gross_subtotal);
+            $('#total_discount_amount').val(total_discount);
+            $('input[name="sub_total"]').val(gross_subtotal);
+            this.products.sub_total = gross_subtotal;
 
             this.products.tax_amount = roundTo(discounted_subtotal * (tax_percentage / 100), 2);
             $('input[name="tax_amount"]').val(this.products.tax_amount);
@@ -835,8 +832,8 @@ tbody td input.form-control {
                 sale.products.items[index].discount_amount = discountAmount;
                 
                 const quantity = sale.products.items[index].quantity || 0;
-                const totalAfterDiscount = ((sellPrice - discountAmount) * quantity).toFixed(2);
-                $(`.total-sell-price[data-index="${index}"]`).text(`₹${totalAfterDiscount}`);
+                const grossLineTotal = (sellPrice * quantity).toFixed(2);
+                $(`.total-sell-price[data-index="${index}"]`).text(`₹${grossLineTotal}`);
                 
                 sale.calculate_sale();
             });

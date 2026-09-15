@@ -14,3 +14,17 @@ def price_after_discount(item_price, sale):
             return float(item_price)
     except Exception:
         return item_price
+
+
+@register.filter
+def screen_label(description):
+    """Display legacy screen category names consistently on invoices."""
+    if not description:
+        return description
+
+    return (
+        str(description)
+        .replace('LCD_LED', 'SCREEN')
+        .replace('LCD/LED', 'SCREEN')
+        .replace('SCREEN', 'SCREEN')
+    )

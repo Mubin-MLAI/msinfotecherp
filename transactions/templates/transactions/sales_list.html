@@ -3,6 +3,7 @@
 {% load render_table from django_tables2 %}
 {% load querystring from django_tables2 %}
 {% load custom_tags %}
+{% load invoice_extras %}
 
 {% block title %}Sales{% endblock title %}
 
@@ -108,15 +109,18 @@ textarea.form-control::placeholder {
 /* ✅ Table Styling */
 .table-container {
     width: 100%;
+    max-width: 100%;
     background: #161b22;
     border-radius: 16px;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     border: 1px solid #30363d;
 }
 table {
     width: 100%;
     border-collapse: collapse;
     min-width: 900px;
+    table-layout: auto;
 }
 thead th {
     background-color: #f7f8f9;
@@ -134,6 +138,73 @@ tbody td {
 }
 tbody tr:hover {
     background-color: #1c2128;
+}
+
+/* Keep every sales column readable on wide desktop screens. */
+@media (min-width: 1200px) {
+    .table-container {
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+
+    table {
+        min-width: 1400px;
+        table-layout: fixed;
+    }
+
+    thead th,
+    tbody td {
+        padding: 8px 5px;
+        font-size: 0.74rem;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
+    }
+
+    thead th:nth-child(1),
+    tbody td:nth-child(1) {
+        width: 5%;
+    }
+
+    thead th:nth-child(2),
+    tbody td:nth-child(2) {
+        width: 7%;
+    }
+
+    thead th:nth-child(3),
+    tbody td:nth-child(3) {
+        width: 8%;
+    }
+
+    thead th:nth-child(4),
+    tbody td:nth-child(4) {
+        width: 20%;
+        text-align: left;
+    }
+
+    thead th:nth-child(n+5):nth-child(-n+12),
+    tbody td:nth-child(n+5):nth-child(-n+12) {
+        width: 5.75%;
+        white-space: nowrap;
+    }
+
+    thead th:nth-child(13),
+    tbody td:nth-child(13) {
+        width: 6%;
+    }
+
+    thead th:nth-child(14),
+    tbody td:nth-child(14) {
+        width: 7%;
+    }
+
+    tbody td:nth-child(4) div {
+        overflow-wrap: anywhere;
+    }
+
+    tbody td:nth-child(14) .btn {
+        padding: 0.3rem 0.45rem;
+        font-size: 0.7rem;
+    }
 }
 
 /* ✅ Badges */
@@ -181,6 +252,7 @@ tbody tr:hover {
     flex-wrap: wrap;
     gap: 0.5rem;
     align-items: center;
+    min-width: 0;
 }
 
 /* ✅ Force table text to white */
@@ -392,84 +464,6 @@ tbody tr:hover {
     }
 }
 
-/* ============================= */
-/* 📱 MOBILE CARD VIEW (767px ↓) */
-/* ============================= */
-
-@media (max-width: 767.98px) {
-
-    .table-container {
-        background: transparent;
-        border: none;
-    }
-
-    .table thead {
-        display: none;
-    }
-
-    .table,
-    .table tbody,
-    .table tr,
-    .table td {
-        display: block;
-        width: 100%;
-    }
-
-    .table tr {
-        background: #161b22;
-        border: 1px solid #30363d;
-        border-radius: 14px;
-        padding: 14px;
-        margin-bottom: 1rem;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.25);
-    }
-
-    .table td {
-        border: none;
-        padding: 6px 0;
-        text-align: right;
-        position: relative;
-        padding-left: 45%;
-        font-size: 0.85rem;
-    }
-
-    .table td::before {
-        content: attr(data-label);
-        position: absolute;
-        left: 0;
-        width: 42%;
-        text-align: left;
-        font-weight: 600;
-        color: #8b949e;
-    }
-
-    /* Item Description Full Width */
-    .table td.text-start {
-        text-align: left !important;
-        padding-left: 0;
-    }
-
-    .table td.text-start::before {
-        position: relative;
-        display: block;
-        width: 100%;
-        margin-bottom: 6px;
-    }
-
-    /* Buttons full width */
-    .table td .btn {
-        width: 100%;
-        margin-top: 6px;
-    }
-
-    /* Better badge alignment */
-    .badge {
-        display: inline-block;
-        font-size: 0.75rem;
-    }
-}
-
-
 /* Landscape orientation on mobile */
 @media (max-width: 991.98px) and (orientation: landscape) {
     .header-actions {
@@ -608,14 +602,14 @@ tbody tr:hover {
                             <div style="margin-bottom:10px; border-bottom:1px dashed #30363d; padding-bottom:8px;">
                                 <b>{{ detail.item.serialno }}</b> ({{ detail.item.name }})<br>
                                 <span class="text-secondary small">Date: {{ detail.sale.date_added|date:"Y-m-d" }}</span><br>
-                                <span>{{ detail.description|safe }}</span>
+                                <span>{{ detail.description|screen_label|safe }}</span>
                             </div>
                         {% empty %}
                             <span class="text-muted">—</span>
                         {% endfor %}
                     {% else %}
                         <b>{{ record.item_name }}</b><br>
-                        <span>{{ record.description|safe }}</span>
+                        <span>{{ record.description|screen_label|safe }}</span>
                     {% endif %}
                 </td>
                 <td data-label="Price">{% if record.type_label == 'Sale' %}{{ record.actual_total_price_before_discount }}{% else %}{{ record.total_amount }}{% endif %}</td>
